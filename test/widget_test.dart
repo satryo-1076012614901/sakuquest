@@ -1,30 +1,45 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
-import 'package:sakuquest/main.dart';
+import 'package:sakuquest/app/app.dart';
+import 'package:sakuquest/app/dependencies.dart';
+import 'package:sakuquest/domain/models/user_profile.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('without a profile the app opens the onboarding form', (tester) async {
+    // Arrange
+    final repositories = AppRepositories.inMemory();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    // Act
+    await tester.pumpWidget(
+      AppDependencies(repositories: repositories, child: const SakuQuestApp()),
+    );
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Assert
+    expect(find.text('Lengkapi Profil'), findsOneWidget);
+    expect(find.text('Beranda'), findsNothing);
+  });
+
+  testWidgets('with a saved profile the app opens the dashboard', (tester) async {
+    // Arrange
+    final repositories = AppRepositories.inMemory();
+    await repositories.profile.save(
+      UserProfile(
+        name: 'Raka',
+        birthDate: DateTime(2000, 1, 15),
+        conditions: {ProfileCondition.singleFixedIncome},
+        essentialMonthlyExpense: 3000000,
+        coverageMonths: 3,
+      ),
+    );
+
+    // Act
+    await tester.pumpWidget(
+      AppDependencies(repositories: repositories, child: const SakuQuestApp()),
+    );
+    await tester.pump();
+
+    // Assert
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Lengkapi Profil'), findsNothing);
   });
 }
