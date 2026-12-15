@@ -119,3 +119,101 @@ tidak memelihara dua pola sekaligus. Tantangan lainnya adalah kebutuhan yang
 berubah selama pengembangan (onboarding sebelum dashboard, tambahan data
 profil, dan aturan jumlah bulan bertahan berdasarkan usia) serta menjaga hasil
 analyzer dan test tetap bersih di tengah tenggat yang ketat.
+
+## AFL 3 - Unit & Widget Testing
+
+### Fungsionalitas yang dipilih
+
+**Pencatatan transaksi dan validasi pemindahan antarpos** (US-04, US-05,
+US-06). Pengguna mencatat pemasukan, alokasi, pengeluaran, atau pemindahan
+jatah antarpos melalui form, lalu ViewModel memvalidasi data tersebut sebelum
+menyimpannya.
+
+Bagian ini cocok untuk unit testing karena:
+
+- `TransactionListViewModel` hanya bergantung pada interface
+  `EnvelopeRepository` dan `TransactionRepository`. Di test, keduanya diganti
+  dengan fake sederhana, sehingga test tidak menyentuh database, platform
+  channel, atau widget.
+- Input dan output-nya jelas: sebuah `TransactionDraft` masuk, lalu keluar
+  pesan error (atau `null`), transaksi yang tersimpan, dan saldo pos yang
+  dihitung ulang.
+- Logikanya punya banyak cabang (satu per jenis transaksi, ditambah aturan
+  pemindahan), termasuk nilai batas seperti nominal 0 dan pemindahan yang
+  persis sama dengan saldo.
+
+`TransactionFormDialog` dipilih untuk widget test karena tampilannya berubah
+sesuai interaksi: pesan validasi muncul setelah tombol **Simpan** ditekan, dan
+field pos berubah sesuai jenis transaksi.
+
+### Logika yang diuji
+
+- `addTransaction(draft)`: nominal harus lebih dari 0; alokasi wajib punya pos
+  tujuan; pengeluaran wajib punya pos asal; pemindahan wajib punya pos asal dan
+  pos tujuan yang berbeda, dan nominalnya tidak boleh melebihi saldo pos asal
+  (pesan error menyebutkan saldo yang tersedia). Draft yang tidak valid tidak
+  disimpan; draft yang valid disimpan dan saldo pos diperbarui.
+- `insufficientBalanceFor(draft)`: mengembalikan saldo tersedia sebagai
+  peringatan bila pengeluaran melebihi saldo pos asal, selain itu `null`.
+- `TransactionFormDialog`: validasi form, field pos yang tampil sesuai jenis
+  transaksi, dan `TransactionDraft` yang dikembalikan saat form valid.
+
+Setiap test mengikuti pola **Arrange-Act-Assert** dengan komentar `// Arrange`,
+`// Act`, dan `// Assert`.
+
+### Daftar test case
+
+Unit test: `test/ui/transactions/transaction_list_view_model_test.dart`
+
+| Test | Yang diverifikasi |
+|---|---|
+| rejects an amount of 0 | Nominal 0 ditolak dengan pesan "Nominal harus lebih dari 0." dan tidak disimpan |
+| rejects an allocation without a target envelope | Alokasi tanpa pos tujuan ditolak ("Pilih pos tujuan.") |
+| rejects an expense without a source envelope | Pengeluaran tanpa pos asal ditolak ("Pilih pos asal.") |
+| rejects a transfer without a target envelope | Pemindahan tanpa pos tujuan ditolak ("Pilih pos asal dan pos tujuan.") |
+| rejects a transfer to the same envelope | Pemindahan ke pos yang sama ditolak |
+| rejects a transfer above the source balance and shows the available amount | Pemindahan Rp300.001 dari pos bersaldo Rp300.000 ditolak, pesan menyebutkan "Rp300.000", saldo tidak berubah |
+| accepts a transfer of exactly the source balance | Nilai batas: pemindahan seluruh saldo diterima, saldo pos asal menjadi 0 dan pos tujuan bertambah |
+| saves an income with its note and adds it to the unallocated amount | Pemasukan tersimpan (jenis, nominal, catatan, waktu UTC) dan dana belum dialokasikan bertambah |
+| returns the available balance when the expense is larger | Peringatan saldo kurang mengembalikan saldo pos asal |
+| returns null when the expense equals the balance | Nilai batas: pengeluaran sama dengan saldo tidak memicu peringatan |
+| returns null for a transaction that is not an expense | Peringatan hanya berlaku untuk pengeluaran |
+
+Widget test: `test/ui/transactions/transaction_form_dialog_test.dart`
+
+| Test | Yang diverifikasi |
+|---|---|
+| shows validation messages when an empty form is submitted | "Wajib diisi" dan "Wajib dipilih" muncul, dialog tetap terbuka |
+| hides the envelope fields when the type is income | Memilih "Pemasukan" menyembunyikan field "Dari pos" dan "Ke pos" |
+| shows both envelope fields when the type is transfer | Memilih "Pemindahan" menampilkan field "Dari pos" dan "Ke pos" |
+| returns a draft with the entered values when the form is valid | Dialog tertutup dan mengembalikan `TransactionDraft` sesuai input (catatan di-trim) |
+
+### Cara menjalankan
+
+```bash
+flutter test
+```
+
+Hanya test AFL 3:
+
+```bash
+flutter test test/ui/transactions
+```
+
+### Hasil terakhir
+
+- `flutter test`: **33 test lulus** (15 test AFL 3 dan 18 test yang sudah ada).
+- `flutter analyze`: No issues found.
+
+Line coverage dari test AFL 3 saja (`flutter test --coverage test/ui/transactions`):
+
+| File | Coverage |
+|---|---|
+| `lib/ui/transactions/view_models/transaction_list_view_model.dart` | 86,0% (49/57) |
+| `lib/ui/transactions/widgets/transaction_form_dialog.dart` | 94,7% (54/57) |
+| `lib/ui/transactions/view_models/transaction_draft.dart` | 100% (1/1) |
+| `lib/domain/use_cases/validate_transfer.dart` | 100% (4/4) |
+| `lib/ui/core/components/molecules/amount_input_field.dart` | 100% (9/9) |
+
+Baris yang belum tercakup di ViewModel adalah `envelopeName`, `updateTransaction`,
+dan `deleteTransaction`, yang berada di luar logika validasi yang dipilih.
