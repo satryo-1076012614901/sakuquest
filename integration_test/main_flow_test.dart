@@ -1,6 +1,6 @@
 // Automated UI test of the main flow on a real Android device or emulator:
-// onboarding -> risk -> income -> allocation -> expense -> progress, then a
-// restart that must still show the same data (US-12).
+// onboarding -> risk -> income -> allocation -> expense -> suggested allocation
+// -> level reached, then a restart that must still show the same data (US-12).
 //
 // Run with: flutter test integration_test -d <device id>
 // Use an emulator: Flutter reinstalls the app, which can erase its data.
@@ -148,6 +148,25 @@ void main() {
 
     await openTab(tester, 'Beranda');
     expectDashboard();
+    expect(find.text('Aktif'), findsOneWidget);
+
+    // Act: accept the suggestion, which fills the incident fund.
+    await tapAndSettle(tester, find.text('Alokasikan'));
+    await tapAndSettle(
+      tester,
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.widgetWithText(FilledButton, 'Alokasikan'),
+      ),
+    );
+
+    // Assert: Level 1 is reached, and Level 2 with it because there is no debt.
+    void expectLevels() {
+      expect(find.text('Rp250.000'), findsWidgets); // left to allocate
+      expect(find.text('Tercapai', skipOffstage: false), findsNWidgets(2));
+    }
+
+    expectLevels();
 
     // Act: restart with the same file and key.
     await tester.pumpWidget(const SizedBox());
@@ -156,7 +175,7 @@ void main() {
 
     // Assert: no onboarding, same numbers.
     expect(find.text('Lengkapi Profil'), findsNothing);
-    expectDashboard();
+    expectLevels();
 
     await tester.pumpWidget(const SizedBox());
     await database.close();

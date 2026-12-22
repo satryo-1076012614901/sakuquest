@@ -1,0 +1,18 @@
+{
+  "rule": "balances",
+  "note": "Envelopes are numbered. Balances are always derived from the transactions.",
+  "cases": [
+    { "id": "BA-01", "note": "Every transaction type", "input": { "transactions": [
+      { "type": "income", "amount": 1000000 },
+      { "type": "allocation", "amount": 600000, "to": 1 },
+      { "type": "transfer", "amount": 100000, "from": 1, "to": 2 },
+      { "type": "expense", "amount": 50000, "from": 2 },
+      { "type": "deallocation", "amount": 200000, "from": 1 }
+    ] }, "expected": { "unallocated": 600000, "envelopes": { "1": 300000, "2": 50000 } } },
+    { "id": "BA-02", "note": "An expense may make the balance negative", "input": { "transactions": [
+      { "type": "income", "amount": 100000 },
+      { "type": "allocation", "amount": 100000, "to": 1 },
+      { "type": "expense", "amount": 150000, "from": 1 }
+    ] }, "expected": { "unallocated": 0, "envelopes": { "1": -50000 } } }
+  ]
+}

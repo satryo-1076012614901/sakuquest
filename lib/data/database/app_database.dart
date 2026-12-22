@@ -4,6 +4,7 @@ import 'package:sakuquest/data/database/tables.dart';
 import 'package:sakuquest/data/default_envelopes.dart';
 import 'package:sakuquest/domain/models/debt.dart';
 import 'package:sakuquest/domain/models/envelope.dart';
+import 'package:sakuquest/domain/models/resilience_level.dart';
 import 'package:sakuquest/domain/models/transaction.dart';
 import 'package:sakuquest/domain/models/user_profile.dart';
 
@@ -16,13 +17,20 @@ part 'app_database.g.dart';
 /// Every schema change must raise [schemaVersion], add a migration step and
 /// add a new SQL file in `spec/schema/`.
 @DriftDatabase(
-  tables: [UserProfiles, Envelopes, Debts, RiskItems, Transactions],
+  tables: [
+    UserProfiles,
+    Envelopes,
+    Debts,
+    RiskItems,
+    Transactions,
+    LevelStatuses,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -38,6 +46,12 @@ class AppDatabase extends _$AppDatabase {
                 ),
             ]),
           );
+        },
+        onUpgrade: (migrator, from, to) async {
+          if (from < 2) {
+            await migrator.createTable(levelStatuses);
+            await migrator.addColumn(transactions, transactions.principalAmount);
+          }
         },
         // SQLite only enforces foreign keys when this is set per connection.
         beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

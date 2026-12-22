@@ -5,6 +5,7 @@ import 'package:sakuquest/data/default_envelopes.dart';
 import 'package:sakuquest/data/repositories/debt_repository.dart';
 import 'package:sakuquest/data/repositories/envelope_repository.dart';
 import 'package:sakuquest/data/repositories/in_memory_repositories.dart';
+import 'package:sakuquest/data/repositories/level_status_repository.dart';
 import 'package:sakuquest/data/repositories/local_repositories.dart';
 import 'package:sakuquest/data/repositories/profile_repository.dart';
 import 'package:sakuquest/data/repositories/risk_item_repository.dart';
@@ -26,6 +27,7 @@ class AppRepositories {
     required this.risks,
     required this.debts,
     required this.profile,
+    required this.levelStatuses,
   });
 
   /// Backed by the encrypted Drift database.
@@ -34,18 +36,21 @@ class AppRepositories {
         transactions = LocalTransactionRepository(database),
         risks = LocalRiskItemRepository(database),
         debts = LocalDebtRepository(database),
-        profile = LocalProfileRepository(database);
+        profile = LocalProfileRepository(database),
+        levelStatuses = LocalLevelStatusRepository(database);
 
   /// Data is lost when the app is closed.
   factory AppRepositories.inMemory() {
     final envelopes = InMemoryEnvelopeRepository()
       ..seed(defaultEnvelopes);
+    final debts = InMemoryDebtRepository();
     return AppRepositories(
       envelopes: envelopes,
-      transactions: InMemoryTransactionRepository(),
+      transactions: InMemoryTransactionRepository(debts: debts),
       risks: InMemoryRiskItemRepository(),
-      debts: InMemoryDebtRepository(),
+      debts: debts,
       profile: InMemoryProfileRepository(),
+      levelStatuses: InMemoryLevelStatusRepository(),
     );
   }
 
@@ -54,6 +59,7 @@ class AppRepositories {
   final RiskItemRepository risks;
   final DebtRepository debts;
   final ProfileRepository profile;
+  final LevelStatusRepository levelStatuses;
 }
 
 /// Dependency injection: repositories with `Provider`, ViewModels with
@@ -73,6 +79,7 @@ class AppDependencies extends StatelessWidget {
         Provider<RiskItemRepository>.value(value: repositories.risks),
         Provider<DebtRepository>.value(value: repositories.debts),
         Provider<ProfileRepository>.value(value: repositories.profile),
+        Provider<LevelStatusRepository>.value(value: repositories.levelStatuses),
         Provider<PhotoPickerService>(create: (_) => ImagePickerPhotoService()),
         ChangeNotifierProvider<DashboardViewModel>(
           create: (context) => DashboardViewModel(
@@ -81,6 +88,7 @@ class AppDependencies extends StatelessWidget {
             riskItemRepository: context.read<RiskItemRepository>(),
             debtRepository: context.read<DebtRepository>(),
             profileRepository: context.read<ProfileRepository>(),
+            levelStatusRepository: context.read<LevelStatusRepository>(),
           ),
         ),
         ChangeNotifierProvider<EnvelopeListViewModel>(
@@ -93,6 +101,7 @@ class AppDependencies extends StatelessWidget {
           create: (context) => TransactionListViewModel(
             envelopeRepository: context.read<EnvelopeRepository>(),
             transactionRepository: context.read<TransactionRepository>(),
+            debtRepository: context.read<DebtRepository>(),
           ),
         ),
         ChangeNotifierProvider<RiskListViewModel>(

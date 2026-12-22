@@ -2,7 +2,8 @@
 /// allocation: moves money from "unallocated" into one envelope.
 /// expense: spends money from one envelope.
 /// transfer: moves money between two envelopes (reallocation).
-enum TransactionType { income, allocation, expense, transfer }
+/// deallocation: moves money from one envelope back to "unallocated".
+enum TransactionType { income, allocation, expense, transfer, deallocation }
 
 /// Where the transaction came from. Only [manual] is used in the MVP so far.
 enum InputSource { manual, ruleParser, llm, ocr }
@@ -17,6 +18,7 @@ class Transaction {
     this.fromEnvelopeId,
     this.toEnvelopeId,
     this.debtId,
+    this.principalAmount,
     this.note,
     required this.occurredAt,
     this.inputSource = InputSource.manual,
@@ -27,7 +29,13 @@ class Transaction {
   final int amount;
   final int? fromEnvelopeId;
   final int? toEnvelopeId;
+
+  /// Only for an expense that pays a debt.
   final int? debtId;
+
+  /// Part of [amount] that lowers the debt's remaining principal. The rest is
+  /// interest or fees.
+  final int? principalAmount;
   final String? note;
 
   /// Stored in UTC.
@@ -41,6 +49,7 @@ class Transaction {
     int? fromEnvelopeId,
     int? toEnvelopeId,
     int? debtId,
+    int? principalAmount,
     String? note,
     DateTime? occurredAt,
     InputSource? inputSource,
@@ -52,6 +61,7 @@ class Transaction {
       fromEnvelopeId: fromEnvelopeId ?? this.fromEnvelopeId,
       toEnvelopeId: toEnvelopeId ?? this.toEnvelopeId,
       debtId: debtId ?? this.debtId,
+      principalAmount: principalAmount ?? this.principalAmount,
       note: note ?? this.note,
       occurredAt: occurredAt ?? this.occurredAt,
       inputSource: inputSource ?? this.inputSource,

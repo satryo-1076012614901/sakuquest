@@ -71,6 +71,8 @@ class TransactionListPage extends StatelessWidget {
         'Dari ${vm.envelopeName(transaction.fromEnvelopeId)}',
       if (transaction.toEnvelopeId != null)
         'Ke ${vm.envelopeName(transaction.toEnvelopeId)}',
+      if (vm.debtName(transaction.debtId) case final name?)
+        'Bayar $name (pokok ${formatRupiah(transaction.principalAmount ?? 0)})',
       if (transaction.note != null) transaction.note!,
       formatDateTime(transaction.occurredAt.toLocal()),
     ];
@@ -82,7 +84,10 @@ class TransactionListPage extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final draft = await showDialog<TransactionDraft>(
       context: context,
-      builder: (_) => TransactionFormDialog(envelopes: vm.envelopes),
+      builder: (_) => TransactionFormDialog(
+        envelopes: vm.envelopes,
+        debts: vm.payableDebts,
+      ),
     );
     if (draft == null || !context.mounted) return;
 
@@ -106,12 +111,18 @@ class TransactionListPage extends StatelessWidget {
 
   Future<void> _delete(BuildContext context, Transaction transaction) async {
     final vm = context.read<TransactionListViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showConfirmDialog(
       context,
       title: 'Hapus transaksi?',
-      message: 'Saldo pos akan dihitung ulang tanpa transaksi ini.',
+      message: transaction.debtId == null
+          ? 'Saldo pos akan dihitung ulang tanpa transaksi ini.'
+          : 'Saldo pos dan sisa pokok utang akan dihitung ulang tanpa '
+              'transaksi ini.',
       confirmLabel: 'Hapus',
     );
-    if (confirmed) await vm.deleteTransaction(transaction.id);
+    if (!confirmed) return;
+    final error = await vm.deleteTransaction(transaction);
+    if (error != null) messenger.showSnackBar(SnackBar(content: Text(error)));
   }
 }

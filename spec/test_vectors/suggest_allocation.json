@@ -1,0 +1,14 @@
+{
+  "rule": "suggest_allocation",
+  "source": "US-04, US-11",
+  "note": "'states' and 'remaining' are in the order Level 1, 2, 3. Level 2 has no envelope, so there is no suggestion while it has priority.",
+  "cases": [
+    { "id": "SA-01", "note": "The amount is limited by the unallocated money", "input": { "states": ["active", "locked", "locked"], "remaining": [3000000, 0, 9000000], "unallocated": 500000 }, "expected": { "envelope": "incidentFund", "amount": 500000, "isRefill": false } },
+    { "id": "SA-02", "note": "The amount is limited by what the level needs", "input": { "states": ["active", "locked", "locked"], "remaining": [300000, 0, 9000000], "unallocated": 500000 }, "expected": { "envelope": "incidentFund", "amount": 300000, "isRefill": false } },
+    { "id": "SA-03", "note": "Refilling comes before the active level", "input": { "states": ["refilling", "achieved", "active"], "remaining": [1200000, 0, 9000000], "unallocated": 2000000 }, "expected": { "envelope": "incidentFund", "amount": 1200000, "isRefill": true } },
+    { "id": "SA-04", "note": "The lowest refilling level comes first", "input": { "states": ["refilling", "achieved", "refilling"], "remaining": [100000, 0, 9000000], "unallocated": 2000000 }, "expected": { "envelope": "incidentFund", "amount": 100000, "isRefill": true } },
+    { "id": "SA-05", "note": "Paying off debt has priority", "input": { "states": ["achieved", "active", "locked"], "remaining": [0, 500000, 9000000], "unallocated": 2000000 }, "expected": null },
+    { "id": "SA-06", "note": "Nothing left to allocate", "input": { "states": ["active", "locked", "locked"], "remaining": [3000000, 0, 9000000], "unallocated": 0 }, "expected": null },
+    { "id": "SA-07", "note": "Every level is reached", "input": { "states": ["achieved", "achieved", "achieved"], "remaining": [0, 0, 0], "unallocated": 2000000 }, "expected": null }
+  ]
+}

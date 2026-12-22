@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:sakuquest/data/database/converters.dart';
 import 'package:sakuquest/domain/models/debt.dart';
 import 'package:sakuquest/domain/models/envelope.dart';
+import 'package:sakuquest/domain/models/resilience_level.dart';
 import 'package:sakuquest/domain/models/transaction.dart';
 import 'package:sakuquest/domain/models/user_profile.dart';
 
@@ -80,4 +81,24 @@ class Transactions extends Table {
   IntColumn get occurredAt => integer().map(const UtcDateTimeConverter())();
   TextColumn get inputSource =>
       text().map(const SnakeCaseEnumConverter(InputSource.values))();
+
+  /// Added in schema version 2.
+  IntColumn get principalAmount => integer().nullable()();
+}
+
+/// One row per level that has been reached. Rows are never deleted.
+/// Added in schema version 2.
+@DataClassName('LevelStatusRow')
+class LevelStatuses extends Table {
+  @override
+  String get tableName => 'level_status';
+
+  TextColumn get level =>
+      text().map(const SnakeCaseEnumConverter(ResilienceLevel.values))();
+  IntColumn get achievedAt => integer().map(const UtcDateTimeConverter())();
+  BoolColumn get isRefilling => boolean()();
+  IntColumn get lastTarget => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {level};
 }

@@ -1,6 +1,6 @@
 {
   "rule": "coverage_months_suggestion",
-  "note": "The age bonus is a developer assumption (D-014); its interpretation awaits confirmation.",
+  "note": "The age bonus is a developer assumption without an external source (D-014).",
   "cases": [
     {"id": "CM-01", "input": {"conditions": ["singleFixedIncome"], "age": 24}, "expected": {"minimum": 3, "ageBonus": 0, "suggested": 3}},
     {"id": "CM-02", "input": {"conditions": ["student", "freelancer"], "age": 29}, "expected": {"minimum": 6, "ageBonus": 0, "suggested": 6}},
