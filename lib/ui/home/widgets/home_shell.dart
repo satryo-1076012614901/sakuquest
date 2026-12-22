@@ -27,7 +27,14 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          // A messenger per tab shows snackbars inside the page's own Scaffold,
+          // which moves the "add" button up instead of covering it.
+          for (final page in _pages) ScaffoldMessenger(child: page),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (index) => setState(() => _index = index),

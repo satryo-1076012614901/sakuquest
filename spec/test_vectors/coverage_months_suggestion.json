@@ -1,0 +1,11 @@
+{
+  "rule": "coverage_months_suggestion",
+  "note": "The age bonus is a developer assumption (D-014); its interpretation awaits confirmation.",
+  "cases": [
+    {"id": "CM-01", "input": {"conditions": ["singleFixedIncome"], "age": 24}, "expected": {"minimum": 3, "ageBonus": 0, "suggested": 3}},
+    {"id": "CM-02", "input": {"conditions": ["student", "freelancer"], "age": 29}, "expected": {"minimum": 6, "ageBonus": 0, "suggested": 6}},
+    {"id": "CM-03", "input": {"conditions": ["singleFixedIncome"], "age": 31}, "expected": {"minimum": 3, "ageBonus": 2, "suggested": 5}},
+    {"id": "CM-04", "input": {"conditions": ["hasDependents"], "age": 40}, "expected": {"minimum": 6, "ageBonus": 6, "suggested": 12}},
+    {"id": "CM-05", "input": {"conditions": [], "age": 30}, "expected": null}
+  ]
+}

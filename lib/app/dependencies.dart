@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:sakuquest/data/database/app_database.dart';
+import 'package:sakuquest/data/default_envelopes.dart';
 import 'package:sakuquest/data/repositories/debt_repository.dart';
 import 'package:sakuquest/data/repositories/envelope_repository.dart';
 import 'package:sakuquest/data/repositories/in_memory_repositories.dart';
+import 'package:sakuquest/data/repositories/local_repositories.dart';
 import 'package:sakuquest/data/repositories/profile_repository.dart';
 import 'package:sakuquest/data/repositories/risk_item_repository.dart';
 import 'package:sakuquest/data/repositories/transaction_repository.dart';
 import 'package:sakuquest/data/services/photo_picker_service.dart';
-import 'package:sakuquest/domain/models/envelope.dart';
 import 'package:sakuquest/ui/dashboard/view_models/dashboard_view_model.dart';
 import 'package:sakuquest/ui/debts/view_models/debt_list_view_model.dart';
 import 'package:sakuquest/ui/envelopes/view_models/envelope_list_view_model.dart';
@@ -15,8 +17,8 @@ import 'package:sakuquest/ui/profile/view_models/profile_view_model.dart';
 import 'package:sakuquest/ui/risks/view_models/risk_list_view_model.dart';
 import 'package:sakuquest/ui/transactions/view_models/transaction_list_view_model.dart';
 
-/// All repositories of the app. Swapping the in-memory implementations for
-/// Drift implementations later only changes this class.
+/// All repositories of the app. The app uses [AppRepositories.local]; widget
+/// tests use [AppRepositories.inMemory].
 class AppRepositories {
   const AppRepositories({
     required this.envelopes,
@@ -26,12 +28,18 @@ class AppRepositories {
     required this.profile,
   });
 
+  /// Backed by the encrypted Drift database.
+  AppRepositories.local(AppDatabase database)
+      : envelopes = LocalEnvelopeRepository(database),
+        transactions = LocalTransactionRepository(database),
+        risks = LocalRiskItemRepository(database),
+        debts = LocalDebtRepository(database),
+        profile = LocalProfileRepository(database);
+
+  /// Data is lost when the app is closed.
   factory AppRepositories.inMemory() {
     final envelopes = InMemoryEnvelopeRepository()
-      ..seed(const [
-        Envelope(name: 'Dana Insiden', kind: EnvelopeKind.incidentFund, sortOrder: 0),
-        Envelope(name: 'Dana PHK', kind: EnvelopeKind.incomeLossFund, sortOrder: 1),
-      ]);
+      ..seed(defaultEnvelopes);
     return AppRepositories(
       envelopes: envelopes,
       transactions: InMemoryTransactionRepository(),

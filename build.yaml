@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # The repositories use Drift's query builder, not the manager API.
+          generate_manager: false

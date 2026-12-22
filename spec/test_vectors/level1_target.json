@@ -1,0 +1,8 @@
+{
+  "rule": "level1_target",
+  "source": "US-08",
+  "cases": [
+    {"id": "L1-01", "input": {"riskCosts": [1500000, 800000, 700000]}, "expected": {"target": 3000000}},
+    {"id": "L1-02", "input": {"riskCosts": [1500000, 800000, 700000, 1000000]}, "expected": {"target": 4000000}}
+  ]
+}
