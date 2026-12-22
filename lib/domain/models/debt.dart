@@ -16,7 +16,8 @@ class Debt {
   final String name;
   final DebtCategory category;
 
-  /// Rupiah. Updated manually by the user for now (open question Q-1).
+  /// Rupiah. Lowered by expenses that pay this debt; the user can also correct
+  /// it by hand.
   final int remainingPrincipal;
 
   /// Rupiah per month. Productive installments are part of the Level 3 formula.

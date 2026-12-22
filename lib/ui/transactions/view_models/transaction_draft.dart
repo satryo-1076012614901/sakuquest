@@ -7,6 +7,8 @@ class TransactionDraft {
     required this.amount,
     this.fromEnvelopeId,
     this.toEnvelopeId,
+    this.debtId,
+    this.principalAmount,
     this.note,
   });
 
@@ -14,5 +16,10 @@ class TransactionDraft {
   final int amount;
   final int? fromEnvelopeId;
   final int? toEnvelopeId;
+
+  /// The debt that an expense pays, and the part of the amount that lowers
+  /// its principal. Both are null for any other transaction.
+  final int? debtId;
+  final int? principalAmount;
   final String? note;
 }

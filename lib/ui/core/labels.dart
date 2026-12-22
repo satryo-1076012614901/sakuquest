@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuquest/domain/models/debt.dart';
 import 'package:sakuquest/domain/models/envelope.dart';
+import 'package:sakuquest/domain/models/resilience_level.dart';
 import 'package:sakuquest/domain/models/transaction.dart';
 import 'package:sakuquest/domain/models/user_profile.dart';
 
 /// Indonesian UI labels for domain enums, kept in one place.
 
-/// consumerDebt is not offered yet: its role is still an open question.
+/// consumerDebt is not offered: Level 2 depends on the remaining principal of
+/// the debts, not on an envelope balance.
 const List<EnvelopeKind> selectableEnvelopeKinds = [
   EnvelopeKind.general,
   EnvelopeKind.incidentFund,
@@ -25,6 +27,7 @@ String transactionTypeLabel(TransactionType type) => switch (type) {
       TransactionType.allocation => 'Alokasi',
       TransactionType.expense => 'Pengeluaran',
       TransactionType.transfer => 'Pemindahan',
+      TransactionType.deallocation => 'Kembalikan alokasi',
     };
 
 IconData transactionTypeIcon(TransactionType type) => switch (type) {
@@ -32,6 +35,27 @@ IconData transactionTypeIcon(TransactionType type) => switch (type) {
       TransactionType.allocation => Icons.call_split,
       TransactionType.expense => Icons.north_east,
       TransactionType.transfer => Icons.swap_horiz,
+      TransactionType.deallocation => Icons.undo,
+    };
+
+String resilienceLevelLabel(ResilienceLevel level) => switch (level) {
+      ResilienceLevel.incidentFund => 'Level 1 · Dana Insiden',
+      ResilienceLevel.consumerDebtFree => 'Level 2 · Lunas Utang Konsumtif',
+      ResilienceLevel.incomeLossFund => 'Level 3 · Dana Kehilangan Penghasilan',
+    };
+
+String levelStateLabel(LevelState state) => switch (state) {
+      LevelState.locked => 'Terkunci',
+      LevelState.active => 'Aktif',
+      LevelState.achieved => 'Tercapai',
+      LevelState.refilling => 'Tercapai · isi ulang',
+    };
+
+IconData levelStateIcon(LevelState state) => switch (state) {
+      LevelState.locked => Icons.lock_outline,
+      LevelState.active => Icons.flag_outlined,
+      LevelState.achieved => Icons.check_circle_outline,
+      LevelState.refilling => Icons.autorenew,
     };
 
 String debtCategoryLabel(DebtCategory category) => switch (category) {

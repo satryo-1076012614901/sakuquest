@@ -71,7 +71,8 @@ class EnvelopeListPage extends StatelessWidget {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Hapus pos?',
-      message: 'Pos "${envelope.name}" akan dihapus.',
+      message: 'Pos "${envelope.name}" akan dihapus dari daftar. '
+          'Riwayat transaksinya tetap tersimpan.',
       confirmLabel: 'Hapus',
     );
     if (!confirmed) return;

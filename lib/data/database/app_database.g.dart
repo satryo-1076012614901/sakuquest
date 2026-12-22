@@ -1652,6 +1652,17 @@ class $TransactionsTable extends Transactions
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<InputSource>($TransactionsTable.$converterinputSource);
+  static const VerificationMeta _principalAmountMeta = const VerificationMeta(
+    'principalAmount',
+  );
+  @override
+  late final GeneratedColumn<int> principalAmount = GeneratedColumn<int>(
+    'principal_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1663,6 +1674,7 @@ class $TransactionsTable extends Transactions
     note,
     occurredAt,
     inputSource,
+    principalAmount,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1717,6 +1729,15 @@ class $TransactionsTable extends Transactions
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('principal_amount')) {
+      context.handle(
+        _principalAmountMeta,
+        principalAmount.isAcceptableOrUnknown(
+          data['principal_amount']!,
+          _principalAmountMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1768,6 +1789,10 @@ class $TransactionsTable extends Transactions
           data['${effectivePrefix}input_source'],
         )!,
       ),
+      principalAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}principal_amount'],
+      ),
     );
   }
 
@@ -1797,6 +1822,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
   final String? note;
   final DateTime occurredAt;
   final InputSource inputSource;
+
+  /// Added in schema version 2.
+  final int? principalAmount;
   const TransactionRow({
     required this.id,
     required this.type,
@@ -1807,6 +1835,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     this.note,
     required this.occurredAt,
     required this.inputSource,
+    this.principalAmount,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1840,6 +1869,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
         $TransactionsTable.$converterinputSource.toSql(inputSource),
       );
     }
+    if (!nullToAbsent || principalAmount != null) {
+      map['principal_amount'] = Variable<int>(principalAmount);
+    }
     return map;
   }
 
@@ -1860,6 +1892,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       occurredAt: Value(occurredAt),
       inputSource: Value(inputSource),
+      principalAmount: principalAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(principalAmount),
     );
   }
 
@@ -1878,6 +1913,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       note: serializer.fromJson<String?>(json['note']),
       occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
       inputSource: serializer.fromJson<InputSource>(json['inputSource']),
+      principalAmount: serializer.fromJson<int?>(json['principalAmount']),
     );
   }
   @override
@@ -1893,6 +1929,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       'note': serializer.toJson<String?>(note),
       'occurredAt': serializer.toJson<DateTime>(occurredAt),
       'inputSource': serializer.toJson<InputSource>(inputSource),
+      'principalAmount': serializer.toJson<int?>(principalAmount),
     };
   }
 
@@ -1906,6 +1943,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     Value<String?> note = const Value.absent(),
     DateTime? occurredAt,
     InputSource? inputSource,
+    Value<int?> principalAmount = const Value.absent(),
   }) => TransactionRow(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -1918,6 +1956,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     note: note.present ? note.value : this.note,
     occurredAt: occurredAt ?? this.occurredAt,
     inputSource: inputSource ?? this.inputSource,
+    principalAmount: principalAmount.present
+        ? principalAmount.value
+        : this.principalAmount,
   );
   TransactionRow copyWithCompanion(TransactionsCompanion data) {
     return TransactionRow(
@@ -1938,6 +1979,9 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
       inputSource: data.inputSource.present
           ? data.inputSource.value
           : this.inputSource,
+      principalAmount: data.principalAmount.present
+          ? data.principalAmount.value
+          : this.principalAmount,
     );
   }
 
@@ -1952,7 +1996,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           ..write('debtId: $debtId, ')
           ..write('note: $note, ')
           ..write('occurredAt: $occurredAt, ')
-          ..write('inputSource: $inputSource')
+          ..write('inputSource: $inputSource, ')
+          ..write('principalAmount: $principalAmount')
           ..write(')'))
         .toString();
   }
@@ -1968,6 +2013,7 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
     note,
     occurredAt,
     inputSource,
+    principalAmount,
   );
   @override
   bool operator ==(Object other) =>
@@ -1981,7 +2027,8 @@ class TransactionRow extends DataClass implements Insertable<TransactionRow> {
           other.debtId == this.debtId &&
           other.note == this.note &&
           other.occurredAt == this.occurredAt &&
-          other.inputSource == this.inputSource);
+          other.inputSource == this.inputSource &&
+          other.principalAmount == this.principalAmount);
 }
 
 class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
@@ -1994,6 +2041,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
   final Value<String?> note;
   final Value<DateTime> occurredAt;
   final Value<InputSource> inputSource;
+  final Value<int?> principalAmount;
   const TransactionsCompanion({
     this.id = const Value.absent(),
     this.type = const Value.absent(),
@@ -2004,6 +2052,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.note = const Value.absent(),
     this.occurredAt = const Value.absent(),
     this.inputSource = const Value.absent(),
+    this.principalAmount = const Value.absent(),
   });
   TransactionsCompanion.insert({
     this.id = const Value.absent(),
@@ -2015,6 +2064,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     this.note = const Value.absent(),
     required DateTime occurredAt,
     required InputSource inputSource,
+    this.principalAmount = const Value.absent(),
   }) : type = Value(type),
        amount = Value(amount),
        occurredAt = Value(occurredAt),
@@ -2029,6 +2079,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Expression<String>? note,
     Expression<int>? occurredAt,
     Expression<String>? inputSource,
+    Expression<int>? principalAmount,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2040,6 +2091,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       if (note != null) 'note': note,
       if (occurredAt != null) 'occurred_at': occurredAt,
       if (inputSource != null) 'input_source': inputSource,
+      if (principalAmount != null) 'principal_amount': principalAmount,
     });
   }
 
@@ -2053,6 +2105,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
     Value<String?>? note,
     Value<DateTime>? occurredAt,
     Value<InputSource>? inputSource,
+    Value<int?>? principalAmount,
   }) {
     return TransactionsCompanion(
       id: id ?? this.id,
@@ -2064,6 +2117,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
       note: note ?? this.note,
       occurredAt: occurredAt ?? this.occurredAt,
       inputSource: inputSource ?? this.inputSource,
+      principalAmount: principalAmount ?? this.principalAmount,
     );
   }
 
@@ -2103,6 +2157,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
         $TransactionsTable.$converterinputSource.toSql(inputSource.value),
       );
     }
+    if (principalAmount.present) {
+      map['principal_amount'] = Variable<int>(principalAmount.value);
+    }
     return map;
   }
 
@@ -2117,7 +2174,341 @@ class TransactionsCompanion extends UpdateCompanion<TransactionRow> {
           ..write('debtId: $debtId, ')
           ..write('note: $note, ')
           ..write('occurredAt: $occurredAt, ')
-          ..write('inputSource: $inputSource')
+          ..write('inputSource: $inputSource, ')
+          ..write('principalAmount: $principalAmount')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LevelStatusesTable extends LevelStatuses
+    with TableInfo<$LevelStatusesTable, LevelStatusRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LevelStatusesTable(this.attachedDatabase, [this._alias]);
+  @override
+  late final GeneratedColumnWithTypeConverter<ResilienceLevel, String> level =
+      GeneratedColumn<String>(
+        'level',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<ResilienceLevel>($LevelStatusesTable.$converterlevel);
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> achievedAt =
+      GeneratedColumn<int>(
+        'achieved_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($LevelStatusesTable.$converterachievedAt);
+  static const VerificationMeta _isRefillingMeta = const VerificationMeta(
+    'isRefilling',
+  );
+  @override
+  late final GeneratedColumn<bool> isRefilling = GeneratedColumn<bool>(
+    'is_refilling',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_refilling" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _lastTargetMeta = const VerificationMeta(
+    'lastTarget',
+  );
+  @override
+  late final GeneratedColumn<int> lastTarget = GeneratedColumn<int>(
+    'last_target',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    level,
+    achievedAt,
+    isRefilling,
+    lastTarget,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'level_status';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LevelStatusRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('is_refilling')) {
+      context.handle(
+        _isRefillingMeta,
+        isRefilling.isAcceptableOrUnknown(
+          data['is_refilling']!,
+          _isRefillingMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_isRefillingMeta);
+    }
+    if (data.containsKey('last_target')) {
+      context.handle(
+        _lastTargetMeta,
+        lastTarget.isAcceptableOrUnknown(data['last_target']!, _lastTargetMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lastTargetMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {level};
+  @override
+  LevelStatusRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LevelStatusRow(
+      level: $LevelStatusesTable.$converterlevel.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}level'],
+        )!,
+      ),
+      achievedAt: $LevelStatusesTable.$converterachievedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}achieved_at'],
+        )!,
+      ),
+      isRefilling: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_refilling'],
+      )!,
+      lastTarget: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_target'],
+      )!,
+    );
+  }
+
+  @override
+  $LevelStatusesTable createAlias(String alias) {
+    return $LevelStatusesTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<ResilienceLevel, String> $converterlevel =
+      const SnakeCaseEnumConverter(ResilienceLevel.values);
+  static TypeConverter<DateTime, int> $converterachievedAt =
+      const UtcDateTimeConverter();
+}
+
+class LevelStatusRow extends DataClass implements Insertable<LevelStatusRow> {
+  final ResilienceLevel level;
+  final DateTime achievedAt;
+  final bool isRefilling;
+  final int lastTarget;
+  const LevelStatusRow({
+    required this.level,
+    required this.achievedAt,
+    required this.isRefilling,
+    required this.lastTarget,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    {
+      map['level'] = Variable<String>(
+        $LevelStatusesTable.$converterlevel.toSql(level),
+      );
+    }
+    {
+      map['achieved_at'] = Variable<int>(
+        $LevelStatusesTable.$converterachievedAt.toSql(achievedAt),
+      );
+    }
+    map['is_refilling'] = Variable<bool>(isRefilling);
+    map['last_target'] = Variable<int>(lastTarget);
+    return map;
+  }
+
+  LevelStatusesCompanion toCompanion(bool nullToAbsent) {
+    return LevelStatusesCompanion(
+      level: Value(level),
+      achievedAt: Value(achievedAt),
+      isRefilling: Value(isRefilling),
+      lastTarget: Value(lastTarget),
+    );
+  }
+
+  factory LevelStatusRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LevelStatusRow(
+      level: serializer.fromJson<ResilienceLevel>(json['level']),
+      achievedAt: serializer.fromJson<DateTime>(json['achievedAt']),
+      isRefilling: serializer.fromJson<bool>(json['isRefilling']),
+      lastTarget: serializer.fromJson<int>(json['lastTarget']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'level': serializer.toJson<ResilienceLevel>(level),
+      'achievedAt': serializer.toJson<DateTime>(achievedAt),
+      'isRefilling': serializer.toJson<bool>(isRefilling),
+      'lastTarget': serializer.toJson<int>(lastTarget),
+    };
+  }
+
+  LevelStatusRow copyWith({
+    ResilienceLevel? level,
+    DateTime? achievedAt,
+    bool? isRefilling,
+    int? lastTarget,
+  }) => LevelStatusRow(
+    level: level ?? this.level,
+    achievedAt: achievedAt ?? this.achievedAt,
+    isRefilling: isRefilling ?? this.isRefilling,
+    lastTarget: lastTarget ?? this.lastTarget,
+  );
+  LevelStatusRow copyWithCompanion(LevelStatusesCompanion data) {
+    return LevelStatusRow(
+      level: data.level.present ? data.level.value : this.level,
+      achievedAt: data.achievedAt.present
+          ? data.achievedAt.value
+          : this.achievedAt,
+      isRefilling: data.isRefilling.present
+          ? data.isRefilling.value
+          : this.isRefilling,
+      lastTarget: data.lastTarget.present
+          ? data.lastTarget.value
+          : this.lastTarget,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LevelStatusRow(')
+          ..write('level: $level, ')
+          ..write('achievedAt: $achievedAt, ')
+          ..write('isRefilling: $isRefilling, ')
+          ..write('lastTarget: $lastTarget')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(level, achievedAt, isRefilling, lastTarget);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LevelStatusRow &&
+          other.level == this.level &&
+          other.achievedAt == this.achievedAt &&
+          other.isRefilling == this.isRefilling &&
+          other.lastTarget == this.lastTarget);
+}
+
+class LevelStatusesCompanion extends UpdateCompanion<LevelStatusRow> {
+  final Value<ResilienceLevel> level;
+  final Value<DateTime> achievedAt;
+  final Value<bool> isRefilling;
+  final Value<int> lastTarget;
+  final Value<int> rowid;
+  const LevelStatusesCompanion({
+    this.level = const Value.absent(),
+    this.achievedAt = const Value.absent(),
+    this.isRefilling = const Value.absent(),
+    this.lastTarget = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LevelStatusesCompanion.insert({
+    required ResilienceLevel level,
+    required DateTime achievedAt,
+    required bool isRefilling,
+    required int lastTarget,
+    this.rowid = const Value.absent(),
+  }) : level = Value(level),
+       achievedAt = Value(achievedAt),
+       isRefilling = Value(isRefilling),
+       lastTarget = Value(lastTarget);
+  static Insertable<LevelStatusRow> custom({
+    Expression<String>? level,
+    Expression<int>? achievedAt,
+    Expression<bool>? isRefilling,
+    Expression<int>? lastTarget,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (level != null) 'level': level,
+      if (achievedAt != null) 'achieved_at': achievedAt,
+      if (isRefilling != null) 'is_refilling': isRefilling,
+      if (lastTarget != null) 'last_target': lastTarget,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LevelStatusesCompanion copyWith({
+    Value<ResilienceLevel>? level,
+    Value<DateTime>? achievedAt,
+    Value<bool>? isRefilling,
+    Value<int>? lastTarget,
+    Value<int>? rowid,
+  }) {
+    return LevelStatusesCompanion(
+      level: level ?? this.level,
+      achievedAt: achievedAt ?? this.achievedAt,
+      isRefilling: isRefilling ?? this.isRefilling,
+      lastTarget: lastTarget ?? this.lastTarget,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (level.present) {
+      map['level'] = Variable<String>(
+        $LevelStatusesTable.$converterlevel.toSql(level.value),
+      );
+    }
+    if (achievedAt.present) {
+      map['achieved_at'] = Variable<int>(
+        $LevelStatusesTable.$converterachievedAt.toSql(achievedAt.value),
+      );
+    }
+    if (isRefilling.present) {
+      map['is_refilling'] = Variable<bool>(isRefilling.value);
+    }
+    if (lastTarget.present) {
+      map['last_target'] = Variable<int>(lastTarget.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LevelStatusesCompanion(')
+          ..write('level: $level, ')
+          ..write('achievedAt: $achievedAt, ')
+          ..write('isRefilling: $isRefilling, ')
+          ..write('lastTarget: $lastTarget, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -2130,6 +2521,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DebtsTable debts = $DebtsTable(this);
   late final $RiskItemsTable riskItems = $RiskItemsTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
+  late final $LevelStatusesTable levelStatuses = $LevelStatusesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2140,6 +2532,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     debts,
     riskItems,
     transactions,
+    levelStatuses,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([

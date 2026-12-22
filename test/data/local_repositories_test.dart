@@ -122,6 +122,81 @@ void main() {
     expect(saved.inputSource, InputSource.ruleParser);
   });
 
+  group('debt payments', () {
+    late int envelopeId;
+    late int debtId;
+
+    setUp(() async {
+      envelopeId = (await LocalEnvelopeRepository(database).getAll()).first.id;
+      final debt = await LocalDebtRepository(database).add(
+        const Debt(
+          name: 'Paylater HP',
+          category: DebtCategory.consumer,
+          remainingPrincipal: 900000,
+          monthlyInstallment: 300000,
+        ),
+      );
+      debtId = debt.id;
+    });
+
+    Transaction payment({int? debt, int principal = 250000}) => Transaction(
+          type: TransactionType.expense,
+          amount: 300000,
+          fromEnvelopeId: envelopeId,
+          debtId: debt ?? debtId,
+          principalAmount: principal,
+          occurredAt: DateTime.utc(2026, 12, 22),
+        );
+
+    Future<int> remaining() async =>
+        (await LocalDebtRepository(database).getAll()).single.remainingPrincipal;
+
+    test('add, update and delete keep the remaining principal in step', () async {
+      // Arrange
+      final repository = LocalTransactionRepository(database);
+
+      // Act
+      final saved = await repository.add(payment());
+      final afterAdd = await remaining();
+      await repository.update(saved.copyWith(principalAmount: 100000));
+      final afterUpdate = await remaining();
+      await repository.delete(saved.id);
+      final afterDelete = await remaining();
+
+      // Assert
+      expect(afterAdd, 650000);
+      expect(afterUpdate, 800000);
+      expect(afterDelete, 900000);
+    });
+
+    test('a payment that cannot be saved does not change the debt', () async {
+      // Arrange: envelope 99 does not exist, so the insert fails.
+      final repository = LocalTransactionRepository(database);
+
+      // Act
+      final add = repository.add(payment().copyWith(fromEnvelopeId: 99));
+
+      // Assert
+      await expectLater(add, throwsA(isA<SqliteException>()));
+      expect(await remaining(), 900000);
+      expect(await repository.getAll(), isEmpty);
+    });
+
+    test('deleting a debt keeps its payments', () async {
+      // Arrange
+      final repository = LocalTransactionRepository(database);
+      await repository.add(payment());
+
+      // Act
+      await LocalDebtRepository(database).delete(debtId);
+
+      // Assert
+      final saved = (await repository.getAll()).single;
+      expect(saved.debtId, isNull);
+      expect(saved.amount, 300000);
+    });
+  });
+
   test('a debt keeps its due date, and null stays null', () async {
     // Arrange
     final repository = LocalDebtRepository(database);

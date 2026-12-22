@@ -47,16 +47,23 @@ class EnvelopeListViewModel extends ChangeNotifier {
     return _envelopeRepository.update(envelope);
   }
 
-  /// Returns an error message when the envelope cannot be deleted.
-  /// Provisional rule: an envelope that already has transactions is kept,
-  /// so the history and balances stay consistent.
+  /// An envelope without transactions is deleted. One with transactions is
+  /// archived, so the history stays complete, but only when its balance is 0:
+  /// otherwise money would disappear from view. Returns an error message, or
+  /// null on success.
   Future<String?> deleteEnvelope(int id) async {
     final isUsed = _transactions
         .any((t) => t.fromEnvelopeId == id || t.toEnvelopeId == id);
-    if (isUsed) {
-      return 'Pos ini sudah memiliki transaksi sehingga tidak dapat dihapus.';
+    if (!isUsed) {
+      await _envelopeRepository.delete(id);
+      return null;
     }
-    await _envelopeRepository.delete(id);
+    final item = _items.firstWhere((item) => item.envelope.id == id);
+    if (item.balance != 0) {
+      return 'Saldo pos harus Rp0 sebelum dihapus. Pindahkan atau kembalikan '
+          'dahulu alokasinya.';
+    }
+    await _envelopeRepository.update(item.envelope.copyWith(isArchived: true));
     return null;
   }
 

@@ -31,7 +31,8 @@ View --(aksi pengguna)--> ViewModel --> Repository --> database Drift terenkrips
 View <--(rebuild Consumer)-- ViewModel.notifyListeners() <-- stream Repository.watchAll()
 ```
 
-- **Entity**: `UserProfile`, `Envelope` (pos), `Transaction`, `RiskItem`, `Debt`.
+- **Entity**: `UserProfile`, `Envelope` (pos), `Transaction`, `RiskItem`, `Debt`,
+  `LevelStatus`.
 - **Repository** (CRUD): satu interface per entity (`EnvelopeRepository`, dst.)
   dengan dua implementasi: `Local*Repository` (Drift, dipakai aplikasi) dan
   `InMemory*Repository` (dipakai widget test). Setiap repository menyediakan `watchAll()`,
@@ -41,7 +42,8 @@ View <--(rebuild Consumer)-- ViewModel.notifyListeners() <-- stream Repository.w
   menyimpan kunci enkripsi database.
 - **Use case** (fungsi murni, tanpa import Flutter): `CalculateBalances`,
   `CalculateLevelTarget`, `ValidateTransfer`, `MinimumCoverageMonths`,
-  `SuggestCoverageMonths`, `CalculateAge`.
+  `SuggestCoverageMonths`, `CalculateAge`, `EvaluateLevelProgress`,
+  `SuggestAllocation`.
 - **ViewModel**: `DashboardViewModel`, `EnvelopeListViewModel`,
   `TransactionListViewModel`, `RiskListViewModel`, `DebtListViewModel`,
   `ProfileViewModel`.
@@ -52,9 +54,9 @@ View <--(rebuild Consumer)-- ViewModel.notifyListeners() <-- stream Repository.w
 
 | Tingkat | Contoh |
 |---|---|
-| Atoms | `AmountText`, `SectionTitle` |
+| Atoms | `AmountText`, `SectionTitle`, `StatusBadge` |
 | Molecules | `AmountInputField`, `LabelValueRow`, `EmptyState`, dialog konfirmasi |
-| Organisms | `EnvelopeCard`, `LevelTargetCard` |
+| Organisms | `EnvelopeCard`, `LevelProgressCard`, `SuggestionCard` |
 | Templates | `ListPageTemplate` |
 | Pages | Widget `*Page`; satu-satunya tingkat yang berinteraksi dengan ViewModel |
 
@@ -74,6 +76,23 @@ View <--(rebuild Consumer)-- ViewModel.notifyListeners() <-- stream Repository.w
   Flutter: View dan ViewModel di UI layer, Repository dan Service di data layer.
 - **provider + ChangeNotifier** adalah pendekatan state management yang
   diwajibkan tugas ini dan mudah dipelajari.
+
+## Aturan level
+
+- Level terbuka berurutan. Status setiap level adalah terkunci, aktif, tercapai,
+  atau tercapai dengan mode isi ulang.
+- Level yang sudah tercapai tidak pernah turun. Bila dananya terpakai atau
+  targetnya naik, level masuk mode isi ulang sampai targetnya terpenuhi lagi.
+- Level 1 belum dapat tercapai selama daftar risiko kosong. Level 2 langsung
+  tercapai saat terbuka bila tidak ada utang konsumtif.
+- Saran alokasi mendahulukan level terendah yang sedang diisi ulang, lalu level
+  aktif. Nominalnya adalah nilai terkecil antara kekurangan level itu dan dana
+  yang belum dialokasikan. Saat Level 2 menjadi prioritas, tidak ada saran
+  alokasi karena dana sebaiknya dipakai melunasi utang.
+- Pengeluaran dapat ditautkan ke utang. Hanya porsi pokoknya yang mengurangi
+  sisa utang; menghapus transaksi itu mengembalikan sisa pokoknya.
+- Pos yang memiliki riwayat transaksi diarsipkan saat dihapus, dan hanya bila
+  saldonya Rp0.
 
 ## Penyimpanan terenkripsi
 
@@ -106,11 +125,10 @@ flutter run
 ## Keterbatasan saat ini
 
 - Data hanya ada di satu perangkat dan hilang bila aplikasi dihapus.
-- Status level (tercapai / mode isi ulang), badge, streak, dan input berbasis
-  AI belum diimplementasikan.
+- Badge, streak, pengingat, kunci aplikasi, dan input berbasis AI belum
+  diimplementasikan.
 - Pengeluaran yang melebihi saldo pos tetap diizinkan setelah peringatan,
   sedangkan pemindahan yang melebihi saldo pos asal ditolak.
-- Sisa pokok utang masih diperbarui secara manual.
 - Penyesuaian jumlah bulan bertahan berdasarkan usia (+2 bulan untuk setiap
   5 tahun penuh di atas usia 25) adalah asumsi pengembang dan belum memiliki
   sumber data pendukung.
@@ -147,9 +165,8 @@ menyimpannya.
 
 Bagian ini cocok untuk unit testing karena:
 
-- `TransactionListViewModel` hanya bergantung pada interface
-  `EnvelopeRepository` dan `TransactionRepository`. Di test, keduanya diganti
-  dengan fake sederhana, sehingga test tidak menyentuh database, platform
+- `TransactionListViewModel` hanya bergantung pada interface repository. Di
+  test, repository diganti dengan fake atau implementasi in-memory, sehingga test tidak menyentuh database, platform
   channel, atau widget.
 - Input dan output-nya jelas: sebuah `TransactionDraft` masuk, lalu keluar
   pesan error (atau `null`), transaksi yang tersimpan, dan saldo pos yang
@@ -241,8 +258,11 @@ dan `deleteTransaction`, yang berada di luar logika validasi yang dipilih.
 | `test/data/encrypted_database_test.dart` | File database tidak terbaca tanpa kunci, sesuai format SQLCipher 4, dan data tetap ada setelah dibuka ulang |
 | `test/data/local_repositories_test.dart` | CRUD setiap repository Drift |
 | `test/data/schema_test.dart` | `spec/schema/` sama dengan skema yang dibuat Drift |
-| `test/spec/test_vectors_test.dart` | Use case terhadap test vector JSON |
-| `integration_test/main_flow_test.dart` | Automated UI test: onboarding, risiko, pemasukan, alokasi, pengeluaran, lalu mulai ulang |
+| `test/data/migration_test.dart` | Database versi 1 naik ke versi 2 tanpa kehilangan data |
+| `test/spec/test_vectors_test.dart` | Use case terhadap test vector JSON, termasuk aturan level dan saran alokasi |
+| `test/ui/dashboard/dashboard_view_model_test.dart` | Level tercapai, mode isi ulang (US-11), dan saran alokasi |
+| `test/ui/transactions/debt_payment_and_allocation_test.dart` | Batas alokasi, pengembalian alokasi, pembayaran utang, dan arsip pos |
+| `integration_test/main_flow_test.dart` | Automated UI test: onboarding, risiko, pemasukan, alokasi, pengeluaran, saran alokasi, level tercapai, lalu mulai ulang |
 
 Integration test dijalankan di emulator:
 

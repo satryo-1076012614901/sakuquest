@@ -16,6 +16,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuquest/data/repositories/envelope_repository.dart';
+import 'package:sakuquest/data/repositories/in_memory_repositories.dart';
 import 'package:sakuquest/data/repositories/transaction_repository.dart';
 import 'package:sakuquest/domain/models/envelope.dart';
 import 'package:sakuquest/domain/models/transaction.dart';
@@ -127,6 +128,7 @@ void main() {
     viewModel = TransactionListViewModel(
       envelopeRepository: FakeEnvelopeRepository(envelopes),
       transactionRepository: transactionRepository,
+      debtRepository: InMemoryDebtRepository(),
     );
     await flushStreams();
   });

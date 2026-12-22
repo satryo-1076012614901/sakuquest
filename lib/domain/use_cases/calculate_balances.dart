@@ -13,7 +13,8 @@ class EnvelopeBalances {
 /// Derives every envelope balance and the unallocated amount from transactions.
 ///
 /// balance(envelope) = allocations in + transfers in - transfers out - expenses
-/// unallocated       = incomes - allocations
+///                     - deallocations
+/// unallocated       = incomes - allocations + deallocations
 class CalculateBalances {
   const CalculateBalances();
 
@@ -38,6 +39,9 @@ class CalculateBalances {
         case TransactionType.transfer:
           addTo(t.fromEnvelopeId, -t.amount);
           addTo(t.toEnvelopeId, t.amount);
+        case TransactionType.deallocation:
+          unallocated += t.amount;
+          addTo(t.fromEnvelopeId, -t.amount);
       }
     }
 

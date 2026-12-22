@@ -12,6 +12,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuquest/domain/models/debt.dart';
 import 'package:sakuquest/domain/models/envelope.dart';
 import 'package:sakuquest/domain/models/transaction.dart';
 import 'package:sakuquest/ui/transactions/view_models/transaction_draft.dart';
@@ -24,6 +25,9 @@ const envelopes = [
 
 /// Opens the dialog from a button and keeps the value it returns.
 class DialogHost {
+  DialogHost({this.debts = const []});
+
+  final List<Debt> debts;
   TransactionDraft? result;
   bool closed = false;
 
@@ -36,7 +40,7 @@ class DialogHost {
               onPressed: () async {
                 result = await showDialog<TransactionDraft>(
                   context: context,
-                  builder: (_) => const TransactionFormDialog(envelopes: envelopes),
+                  builder: (_) => TransactionFormDialog(envelopes: envelopes, debts: debts),
                 );
                 closed = true;
               },
@@ -113,6 +117,43 @@ void main() {
       // Assert
       expect(find.text('Dari pos'), findsOneWidget);
       expect(find.text('Ke pos'), findsOneWidget);
+    });
+
+    testWidgets('fills in the principal of a debt payment and lets it be lowered',
+        (tester) async {
+      // Arrange
+      final host = DialogHost(
+        debts: const [
+          Debt(
+            id: 7,
+            name: 'Paylater',
+            category: DebtCategory.consumer,
+            remainingPrincipal: 500000,
+            monthlyInstallment: 100000,
+          ),
+        ],
+      );
+      await host.open(tester);
+      await tester.enterText(find.widgetWithText(TextFormField, 'Nominal'), '100000');
+      await selectFromDropdown(tester, find.byKey(const ValueKey('from')), 'Makan');
+      await selectFromDropdown(tester, find.byKey(const ValueKey('debt')), 'Paylater');
+      final principal = find.widgetWithText(TextFormField, 'Porsi pokok');
+      expect(
+        find.descendant(of: principal, matching: find.text('100000')),
+        findsOneWidget,
+      );
+
+      // Act
+      await tester.enterText(principal, '80000');
+      await tester.ensureVisible(find.text('Simpan'));
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      final draft = host.result!;
+      expect(draft.debtId, 7);
+      expect(draft.amount, 100000);
+      expect(draft.principalAmount, 80000);
     });
 
     testWidgets('returns a draft with the entered values when the form is valid',

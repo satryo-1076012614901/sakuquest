@@ -3,12 +3,14 @@ import 'package:sakuquest/data/database/app_database.dart';
 import 'package:sakuquest/data/database/tables.dart';
 import 'package:sakuquest/data/repositories/debt_repository.dart';
 import 'package:sakuquest/data/repositories/envelope_repository.dart';
+import 'package:sakuquest/data/repositories/level_status_repository.dart';
 import 'package:sakuquest/data/repositories/local_crud_repository.dart';
 import 'package:sakuquest/data/repositories/profile_repository.dart';
 import 'package:sakuquest/data/repositories/risk_item_repository.dart';
 import 'package:sakuquest/data/repositories/transaction_repository.dart';
 import 'package:sakuquest/domain/models/debt.dart';
 import 'package:sakuquest/domain/models/envelope.dart';
+import 'package:sakuquest/domain/models/resilience_level.dart';
 import 'package:sakuquest/domain/models/risk_item.dart';
 import 'package:sakuquest/domain/models/transaction.dart';
 import 'package:sakuquest/domain/models/user_profile.dart';
@@ -76,6 +78,7 @@ class LocalTransactionRepository
         fromEnvelopeId: row.fromEnvelopeId,
         toEnvelopeId: row.toEnvelopeId,
         debtId: row.debtId,
+        principalAmount: row.principalAmount,
         note: row.note,
         occurredAt: row.occurredAt,
         inputSource: row.inputSource,
@@ -89,10 +92,52 @@ class LocalTransactionRepository
         fromEnvelopeId: Value(item.fromEnvelopeId),
         toEnvelopeId: Value(item.toEnvelopeId),
         debtId: Value(item.debtId),
+        principalAmount: Value(item.principalAmount),
         note: Value(item.note),
         occurredAt: item.occurredAt,
         inputSource: item.inputSource,
       );
+
+  // The transaction and the debt change together or not at all.
+
+  @override
+  Future<Transaction> add(Transaction item) => database.transaction(() async {
+        await _changePrincipal(item, -1);
+        return super.add(item);
+      });
+
+  @override
+  Future<void> update(Transaction item) => database.transaction(() async {
+        await _restorePrincipal(item.id);
+        await _changePrincipal(item, -1);
+        await super.update(item);
+      });
+
+  @override
+  Future<void> delete(int id) => database.transaction(() async {
+        await _restorePrincipal(id);
+        await super.delete(id);
+      });
+
+  Future<void> _restorePrincipal(int transactionId) async {
+    final row = await (database.select(database.transactions)
+          ..where((t) => t.id.equals(transactionId)))
+        .getSingleOrNull();
+    if (row != null) await _changePrincipal(toDomain(row), 1);
+  }
+
+  Future<void> _changePrincipal(Transaction item, int sign) async {
+    final debtId = item.debtId;
+    final principal = item.principalAmount;
+    if (debtId == null || principal == null) return;
+    await (database.update(database.debts)..where((d) => d.id.equals(debtId)))
+        .write(
+      DebtsCompanion.custom(
+        remainingPrincipal:
+            database.debts.remainingPrincipal + Constant(sign * principal),
+      ),
+    );
+  }
 }
 
 class LocalRiskItemRepository
@@ -155,6 +200,37 @@ class LocalDebtRepository extends LocalCrudRepository<Debt, Debts, DebtRow>
         monthlyInstallment: item.monthlyInstallment,
         dueDate: Value(item.dueDate),
       );
+}
+
+class LocalLevelStatusRepository implements LevelStatusRepository {
+  const LocalLevelStatusRepository(this._database);
+
+  final AppDatabase _database;
+
+  @override
+  Stream<List<LevelStatus>> watchAll() => _database
+      .select(_database.levelStatuses)
+      .map(
+        (row) => LevelStatus(
+          level: row.level,
+          achievedAt: row.achievedAt,
+          isRefilling: row.isRefilling,
+          lastTarget: row.lastTarget,
+        ),
+      )
+      .watch();
+
+  @override
+  Future<void> save(LevelStatus status) async {
+    await _database.into(_database.levelStatuses).insertOnConflictUpdate(
+          LevelStatusesCompanion.insert(
+            level: status.level,
+            achievedAt: status.achievedAt,
+            isRefilling: status.isRefilling,
+            lastTarget: status.lastTarget,
+          ),
+        );
+  }
 }
 
 class LocalProfileRepository implements ProfileRepository {
