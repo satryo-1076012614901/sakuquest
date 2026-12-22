@@ -9,6 +9,10 @@ class SakuQuestApp extends StatelessWidget {
     return MaterialApp(
       title: 'SakuQuest',
       debugShowCheckedModeBanner: false,
+      // Indonesian texts for built-in widgets such as the date picker.
+      locale: const Locale('id'),
+      supportedLocales: const [Locale('id')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
       ),

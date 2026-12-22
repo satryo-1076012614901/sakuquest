@@ -202,6 +202,8 @@ class _ProfilePageState extends State<ProfilePage> {
       essentialMonthlyExpense: int.parse(_expense.text),
       coverageMonths: int.parse(_months.text),
     );
+    // After onboarding the home screen opens, which already confirms the save.
+    if (error == null && widget.isOnboarding) return;
     messenger.showSnackBar(SnackBar(content: Text(error ?? 'Profil tersimpan.')));
   }
 }
