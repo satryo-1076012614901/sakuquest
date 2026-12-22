@@ -1,0 +1,7 @@
+{
+  "rule": "level3_target",
+  "note": "Test data, not real data.",
+  "cases": [
+    {"id": "L3-01", "input": {"essentialMonthlyExpense": 3000000, "productiveInstallments": [500000], "coverageMonths": 3}, "expected": {"target": 10500000}}
+  ]
+}

@@ -38,6 +38,10 @@ dependencies:
   provider: ^6.1.5+1
   path_provider: ^2.1.6
   image_picker: ^1.2.4
+  drift: ^2.36.0
+  sqlite3: ^3.9.3
+  path: ^1.9.1
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:
@@ -49,6 +53,11 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  drift_dev: ^2.36.0
+  build_runner: ^2.17.2
+  integration_test:
+    sdk: flutter
+  crypto: ^3.0.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -91,3 +100,10 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# SQLite3MultipleCiphers instead of plain SQLite, so the database can be
+# encrypted in the SQLCipher format (D-006).
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

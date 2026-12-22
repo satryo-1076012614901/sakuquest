@@ -13,8 +13,8 @@ ketahanan finansial**:
    cicilan produktif) × jumlah bulan bertahan. Jumlah bulan disarankan dari
    patokan OJK sesuai profil pengguna, ditambah penyesuaian berdasarkan usia.
 
-Repository ini adalah pengumpulan tugas AFL 2 (implementasi MVVM) mata kuliah
-Mobile Programming, Universitas Ciputra Online Learning.
+Repository ini adalah proyek mata kuliah Mobile Programming, Universitas Ciputra
+Online Learning (AFL 2: implementasi MVVM, AFL 3: pengujian, ALP: final project).
 
 ## MVVM di aplikasi ini
 
@@ -27,16 +27,18 @@ Mobile Programming, Universitas Ciputra Online Learning.
 Data mengalir satu arah:
 
 ```
-View --(aksi pengguna)--> ViewModel --> Repository --> penyimpanan in-memory
+View --(aksi pengguna)--> ViewModel --> Repository --> database Drift terenkripsi
 View <--(rebuild Consumer)-- ViewModel.notifyListeners() <-- stream Repository.watchAll()
 ```
 
 - **Entity**: `UserProfile`, `Envelope` (pos), `Transaction`, `RiskItem`, `Debt`.
 - **Repository** (CRUD): satu interface per entity (`EnvelopeRepository`, dst.)
-  dengan implementasi in-memory. Setiap repository menyediakan `watchAll()`,
+  dengan dua implementasi: `Local*Repository` (Drift, dipakai aplikasi) dan
+  `InMemory*Repository` (dipakai widget test). Setiap repository menyediakan `watchAll()`,
   sehingga ViewModel selalu menerima data terbaru setelah ada perubahan.
 - **Service**: `PhotoPickerService` memilih foto profil dari galeri dan
-  menyimpannya secara permanen di folder privat aplikasi.
+  menyimpannya secara permanen di folder privat aplikasi. `DatabaseKeyService`
+  menyimpan kunci enkripsi database.
 - **Use case** (fungsi murni, tanpa import Flutter): `CalculateBalances`,
   `CalculateLevelTarget`, `ValidateTransfer`, `MinimumCoverageMonths`,
   `SuggestCoverageMonths`, `CalculateAge`.
@@ -63,9 +65,9 @@ View <--(rebuild Consumer)-- ViewModel.notifyListeners() <-- stream Repository.w
   sehingga dapat diuji dengan unit test tanpa widget. Widget hanya bertugas
   menampilkan state.
 - **Sumber data dapat diganti.** View dan ViewModel bergantung pada interface
-  repository, bukan pada media penyimpanan. Repository in-memory nantinya akan
-  diganti dengan database lokal terenkripsi (Drift + SQLCipher) tanpa mengubah
-  layar.
+  repository, bukan pada media penyimpanan. Karena itu repository in-memory dari
+  AFL 2 dapat diganti dengan database terenkripsi tanpa mengubah logika
+  ViewModel.
 - **Mudah diuji.** ViewModel menerima repository dan service melalui
   constructor, sehingga test dapat memakai repository atau service tiruan (fake).
 - **Sesuai panduan resmi.** Struktur ini mengikuti panduan arsitektur aplikasi
@@ -73,10 +75,26 @@ View <--(rebuild Consumer)-- ViewModel.notifyListeners() <-- stream Repository.w
 - **provider + ChangeNotifier** adalah pendekatan state management yang
   diwajibkan tugas ini dan mudah dipelajari.
 
+## Penyimpanan terenkripsi
+
+Data disimpan di satu file SQLite (`sakuquest.db`) yang dienkripsi dengan
+SQLite3MultipleCiphers dalam format SQLCipher 4.
+
+- Kunci acak 32 byte dibuat saat aplikasi pertama kali dibuka dan disimpan lewat
+  `flutter_secure_storage` (Android Keystore), tidak pernah di dalam kode.
+- Backup otomatis Android dinonaktifkan, karena kunci di Keystore tidak ikut
+  dicadangkan sehingga database hasil pemulihan tidak akan dapat dibuka.
+- Bila kunci hilang, aplikasi menampilkan pesan dan tidak menghapus file data.
+- Foto profil **tidak** ikut dienkripsi; file-nya berada di folder privat aplikasi.
+
+Artefak yang dapat dipakai ulang oleh implementasi lain: skema SQL di
+`spec/schema/` dan test vector JSON di `spec/test_vectors/`. Keduanya diperiksa
+oleh unit test.
+
 ## Cara menjalankan
 
-Kebutuhan: Flutter 3.50.x (stable), Android SDK, serta perangkat Android atau
-emulator.
+Kebutuhan: Flutter 3.50.x (stable), Android SDK, serta perangkat atau emulator
+Android 11 (API 30) ke atas.
 
 ```bash
 flutter pub get
@@ -87,9 +105,7 @@ flutter run
 
 ## Keterbatasan saat ini
 
-- Data masih disimpan **in-memory** dan hilang saat aplikasi ditutup, kecuali
-  file foto profil. Database lokal terenkripsi (Drift + SQLite3MultipleCiphers)
-  adalah langkah berikutnya.
+- Data hanya ada di satu perangkat dan hilang bila aplikasi dihapus.
 - Status level (tercapai / mode isi ulang), badge, streak, dan input berbasis
   AI belum diimplementasikan.
 - Pengeluaran yang melebihi saldo pos tetap diizinkan setelah peringatan,
@@ -217,3 +233,22 @@ Line coverage dari test AFL 3 saja (`flutter test --coverage test/ui/transaction
 
 Baris yang belum tercakup di ViewModel adalah `envelopeName`, `updateTransaction`,
 dan `deleteTransaction`, yang berada di luar logika validasi yang dipilih.
+
+## Pengujian setelah AFL 3
+
+| Lokasi | Yang diuji |
+|---|---|
+| `test/data/encrypted_database_test.dart` | File database tidak terbaca tanpa kunci, sesuai format SQLCipher 4, dan data tetap ada setelah dibuka ulang |
+| `test/data/local_repositories_test.dart` | CRUD setiap repository Drift |
+| `test/data/schema_test.dart` | `spec/schema/` sama dengan skema yang dibuat Drift |
+| `test/spec/test_vectors_test.dart` | Use case terhadap test vector JSON |
+| `integration_test/main_flow_test.dart` | Automated UI test: onboarding, risiko, pemasukan, alokasi, pengeluaran, lalu mulai ulang |
+
+Integration test dijalankan di emulator:
+
+```bash
+flutter test integration_test -d <id emulator>
+```
+
+Jangan menjalankannya di ponsel yang berisi data SakuQuest, karena aplikasi
+dipasang ulang dan datanya dapat terhapus.
